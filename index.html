@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover, maximum-scale=1.0">
+  <title>智能咖啡机 · 远程控制系统</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+  <style>
+    :root {
+      --bg: #3e2c24;
+      --card: #4a382e;
+      --accent: #d4a574;
+      --coffee: #6f4e37;
+      --cream: #f5e6d3;
+      --text: #fdf3e7;
+      --text2: #c4b5a5;
+      --border: #5e4336;
+      --shadow: 0 8px 24px rgba(0,0,0,0.5);
+      --steam: #e8d5c4;
+      --green: #7d9b6e;
+      --red: #c46a5a;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color: transparent; user-select:none; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background: radial-gradient(circle at 50% 20%, #5a3e30, #2c1a12);
+      min-height: 100vh;
+      display: flex; align-items: center; justify-content: center; padding: 12px;
+    }
+    .phone {
+      max-width: 420px; width: 100%; background: var(--bg); border-radius: 42px;
+      padding: 14px 12px 22px; box-shadow: 0 20px 50px rgba(0,0,0,0.7), inset 0 0 0 1px rgba(255,255,255,0.04);
+      border: 2px solid #5e4336; color: var(--text); display: flex; flex-direction: column; gap: 10px;
+    }
+    .status-bar {
+      display: flex; justify-content: space-between; align-items: center;
+      background: #4a382e; border-radius: 26px; padding: 7px 14px; font-size:0.78rem; font-weight:600; border:1px solid #5e4336;
+    }
+    .bt-area { display:flex; align-items:center; gap:6px; }
+    .led { width:10px; height:10px; border-radius:50%; background:#6b5a4a; transition:0.3s; }
+    .led.active { background:#c4a882; box-shadow:0 0 12px #d4a574; animation:pulse 1.4s infinite; }
+    @keyframes pulse { 0%,100%{opacity:0.6;transform:scale(1);} 50%{opacity:1;transform:scale(1.15);} }
+    .clock { font-family:monospace; font-weight:700; font-size:0.85rem; color:#d4c4b0; }
+    .btn {
+      background: #5a3e2e; border:none; padding:6px 12px; border-radius:18px; font-weight:600; font-size:0.66rem;
+      color:#fdf3e7; cursor:pointer; display:inline-flex; align-items:center; gap:4px; border:1px solid #7a5e4a;
+      transition:0.15s; white-space:nowrap;
+    }
+    .btn:active { transform:scale(0.94); background:#7a5e4a; }
+    .btn-accent { background:#b8864e; border-color:#d4a574; color:#2c1a12; font-weight:700; }
+    .btn-danger { background:#a04030; border-color:#c46a5a; }
+    .btn-green { background:#5a7a4a; border-color:#7d9b6e; }
+    .btn-nav {
+      flex:1; min-height:36px; border-radius:16px; font-weight:700; font-size:0.7rem; justify-content:center;
+      background: #4a382e; border:1px solid #5e4336; color: #c4b5a5;
+    }
+    .btn-nav.active { background: #b8864e; border-color: #d4a574; color: #2c1a12; }
+    .config-panel {
+      display:none; background:#4a382e; border-radius:16px; padding:10px; flex-direction:column; gap:7px; border:1px solid #5e4336;
+    }
+    .config-panel input {
+      background:#2c1a12; border:1px solid #5e4336; color:#fdf3e7; padding:5px 10px; border-radius:12px;
+      font-family:monospace; font-size:0.62rem; flex:1; outline:none;
+    }
+    .row { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .section-label {
+      font-weight:700; font-size:0.7rem; color:#d4a574; letter-spacing:0.5px; display:flex; align-items:center; gap:5px;
+    }
+    .coffee-stage {
+      background: linear-gradient(180deg, #4a382e 0%, #3a281e 100%);
+      border-radius: 20px; padding: 12px; border:2px solid #5e4336; text-align:center;
+    }
+    .coffee-machine { display:flex; flex-direction:column; align-items:center; gap:8px; }
+    .machine-body {
+      width:140px; height:100px; background:linear-gradient(180deg,#6f5a4a,#4a382e); border-radius:16px 16px 8px 8px;
+      position:relative; border:2px solid #8a6e5a; box-shadow:0 4px 16px rgba(0,0,0,0.4);
+    }
+    .portafilter {
+      position:absolute; bottom:-10px; left:50%; transform:translateX(-50%);
+      width:40px; height:16px; background:#3a2a1e; border-radius:4px 4px 8px 8px; border:1px solid #5e4336;
+    }
+    .cup {
+      width:50px; height:40px; background:linear-gradient(180deg,#e8d5c4,#c4a882); border-radius:4px 4px 16px 16px;
+      border:2px solid #a08060; position:relative; margin-top:6px;
+    }
+    .steam {
+      position:absolute; top:-20px; left:50%; transform:translateX(-50%);
+      font-size:1.2rem; color:#e8d5c4; opacity:0; animation: steamRise 2s infinite;
+    }
+    .steam.show { opacity:0.7; }
+    @keyframes steamRise {
+      0%{transform:translateX(-50%) translateY(0);opacity:0.7;}
+      100%{transform:translateX(-50%) translateY(-14px);opacity:0;}
+    }
+    .progress-steps { display:flex; justify-content:space-between; margin-top:8px; gap:2px; }
+    .step {
+      flex:1; text-align:center; font-size:0.55rem; color:#8a7a6a; padding:4px 2px;
+      border-radius:8px; background:#3a281e; border:1px solid #4a382e; transition:0.3s;
+    }
+    .step.active { background:#b8864e; color:#2c1a12; border-color:#d4a574; font-weight:700; }
+    .step.done { background:#5a7a4a; color:#fdf3e7; border-color:#7d9b6e; }
+    .data-grid {
+      display:grid; grid-template-columns: repeat(4,1fr); gap:6px;
+    }
+    .data-tile {
+      background:#4a382e; border-radius:14px; padding:8px 4px; text-align:center; border:1px solid #5e4336;
+    }
+    .data-tile .val { font-size:1.2rem; font-weight:800; color:#d4a574; }
+    .data-tile .lbl { font-size:0.55rem; color:#a09080; margin-top:2px; }
+    .nav-row { display:flex; gap:6px; flex-wrap:wrap; }
+    .page { display:none; flex-direction:column; gap:10px; }
+    .page.active { display:flex; }
+    .choice-row { display:flex; gap:8px; }
+    .choice-btn {
+      flex:1; min-height:44px; border-radius:16px; font-weight:700; font-size:0.7rem;
+      background:#4a382e; border:1px solid #5e4336; color:#c4b5a5; cursor:pointer;
+      display:flex; align-items:center; justify-content:center; gap:4px; transition:0.1s;
+    }
+    .choice-btn:active { transform:scale(0.95); background:#5e4336; }
+    .choice-btn.selected { background:#b8864e; border-color:#d4a574; color:#2c1a12; }
+    .log-box {
+      background:#2c1a12; border-radius:14px; padding:7px 10px; height:65px; overflow-y:auto;
+      font-family:monospace; font-size:0.56rem; color:#a09080; border:1px solid #4a382e;
+    }
+    .log-entry { border-bottom:1px solid #3a281e; padding:2px 0; }
+    .log-entry.tx { color:#d4a574; } .log-entry.rx { color:#c4a882; }
+    .history-stats {
+      display:flex; gap:8px; margin-bottom:8px;
+    }
+    .history-stat {
+      flex:1; background:#4a382e; border-radius:14px; padding:10px; text-align:center; border:1px solid #5e4336;
+    }
+    .history-stat .val { font-size:1.5rem; font-weight:800; color:#d4a574; }
+    .history-stat .lbl { font-size:0.6rem; color:#a09080; }
+    .history-table {
+      background:#2c1a12; border-radius:14px; padding:4px; max-height:200px; overflow-y:auto;
+      border:1px solid #4a382e; font-size:0.6rem;
+    }
+    .history-table table { width:100%; border-collapse:collapse; color:#c4b5a5; }
+    .history-table th { background:#4a382e; padding:6px 4px; font-size:0.55rem; position:sticky; top:0; }
+    .history-table td { padding:5px 4px; text-align:center; border-bottom:1px solid #3a281e; font-size:0.55rem; }
+    .clear-btn { margin-top:6px; text-align:right; }
+  </style>
+</head>
+<body>
+<div class="phone">
+  <!-- 状态栏 -->
+  <div class="status-bar">
+    <div class="bt-area">
+      <div class="led" id="bleLed"></div>
+      <span id="connStatus">未连接</span>
+      <button class="btn" id="configToggleBtn"><i class="fas fa-cog"></i></button>
+    </div>
+    <div class="clock" id="liveClock">--:--:--</div>
+  </div>
+
+  <!-- 蓝牙配置 -->
+  <div class="config-panel" id="configPanel">
+    <div class="row">
+      <input id="serviceUuid" value="0000fff0-0000-1000-8000-00805f9b34fb" placeholder="服务UUID">
+      <input id="notifyUuid" value="0000fff1-0000-1000-8000-00805f9b34fb" placeholder="通知UUID">
+      <input id="writeUuid" value="0000fff1-0000-1000-8000-00805f9b34fb" placeholder="写入UUID">
+    </div>
+    <div class="row">
+      <button class="btn" id="scanBtn"><i class="fas fa-search"></i> 扫描</button>
+      <button class="btn" id="connectBtn" disabled>连接</button>
+      <button class="btn btn-danger" id="disconnectBtn" disabled>断开</button>
+      <button class="btn" id="simulateBtn"><i class="fas fa-flask"></i> 模拟</button>
+    </div>
+  </div>
+
+  <!-- 页面导航 -->
+  <div class="nav-row" id="navRow">
+    <button class="btn btn-nav active" data-page="monitor">📊 监控</button>
+    <button class="btn btn-nav" data-page="sugar">🍬 糖</button>
+    <button class="btn btn-nav" data-page="beans">🫘 豆</button>
+    <button class="btn btn-nav" data-page="temp">🌡️ 温</button>
+    <button class="btn btn-nav" data-page="water">💧 水</button>
+    <button class="btn btn-nav" data-page="history">📋 历史</button>
+  </div>
+
+  <!-- 运行监控页面 -->
+  <div class="page active" id="page-monitor">
+    <div class="coffee-stage">
+      <div class="coffee-machine">
+        <div class="machine-body"><div class="portafilter"></div></div>
+        <div class="cup" id="cupContainer"><div class="steam" id="steamIcon">♨️</div></div>
+      </div>
+      <div class="progress-steps" id="progressSteps">
+        <div class="step" data-step="0">⏸待机</div>
+        <div class="step" data-step="1">🫘倒料</div>
+        <div class="step" data-step="2">⚙️研磨</div>
+        <div class="step" data-step="3">🔥加热</div>
+        <div class="step" data-step="4">💧加水</div>
+      </div>
+    </div>
+    <div class="data-grid">
+      <div class="data-tile"><div class="val" id="waterTemp">--</div><div class="lbl">🌡️水温℃</div></div>
+      <div class="data-tile"><div class="val" id="liquidLevel">--</div><div class="lbl">📏液位%</div></div>
+      <div class="data-tile"><div class="val" id="sugarStatus">--</div><div class="lbl">🍬加糖</div></div>
+      <div class="data-tile"><div class="val" id="beanAmount">--</div><div class="lbl">🫘豆量</div></div>
+      <div class="data-tile"><div class="val" id="waterAmount">--</div><div class="lbl">💧水量</div></div>
+      <div class="data-tile"><div class="val" id="currentStateLabel">待机</div><div class="lbl">📌状态</div></div>
+    </div>
+    <div class="row">
+      <button class="btn btn-accent" id="startBtn" style="flex:1; min-height:44px; justify-content:center;">☕ 开始制作 (K)</button>
+      <button class="btn btn-danger" id="stopBtn" style="flex:1; min-height:44px; justify-content:center;">⏹️ 停止复位 (S)</button>
+    </div>
+  </div>
+
+  <!-- 加糖设置页 -->
+  <div class="page" id="page-sugar">
+    <div class="section-label">🍬 加糖设置</div>
+    <div class="choice-row">
+      <button class="choice-btn" data-cmd="A">🍬 加糖 (A)</button>
+      <button class="choice-btn" data-cmd="B">🚫 不加糖 (B)</button>
+    </div>
+  </div>
+
+  <!-- 豆量设置页 -->
+  <div class="page" id="page-beans">
+    <div class="section-label">🫘 豆量设置</div>
+    <div class="choice-row">
+      <button class="choice-btn" data-cmd="C">🥄 小杯 (C)</button>
+      <button class="choice-btn" data-cmd="D">🥄 中杯 (D)</button>
+      <button class="choice-btn" data-cmd="E">🥄 大杯 (E)</button>
+    </div>
+  </div>
+
+  <!-- 水温设置页 -->
+  <div class="page" id="page-temp">
+    <div class="section-label">🌡️ 水温设置</div>
+    <div class="choice-row">
+      <button class="choice-btn" data-cmd="X">🌡️ 45℃ (X)</button>
+      <button class="choice-btn" data-cmd="Y">🌡️ 55℃ (Y)</button>
+      <button class="choice-btn" data-cmd="Z">🌡️ 65℃ (Z)</button>
+    </div>
+  </div>
+
+  <!-- 水量设置页 -->
+  <div class="page" id="page-water">
+    <div class="section-label">💧 水量设置</div>
+    <div class="choice-row">
+      <button class="choice-btn" data-cmd="F">💧 小水量 (F)</button>
+      <button class="choice-btn" data-cmd="G">💧 中水量 (G)</button>
+      <button class="choice-btn" data-cmd="H">💧 大水量 (H)</button>
+    </div>
+  </div>
+
+  <!-- 历史记录页面 -->
+  <div class="page" id="page-history">
+    <div class="section-label"><i class="fas fa-history"></i> 壶内历史 & 统计</div>
+    <div class="history-stats">
+      <div class="history-stat"><div class="val" id="totalBrews">0</div><div class="lbl">总制作次数</div></div>
+      <div class="history-stat"><div class="val" id="todayBrews">0</div><div class="lbl">今日完成杯数</div></div>
+    </div>
+    <div class="section-label" style="font-size:0.65rem;">📈 水温/水位历史记录</div>
+    <div class="history-table" id="historyTableWrapper">
+      <table>
+        <thead><tr><th>时间</th><th>水温℃</th><th>液位%</th><th>状态</th></tr></thead>
+        <tbody id="historyTableBody"></tbody>
+      </table>
+    </div>
+    <div class="clear-btn">
+      <button class="btn btn-danger" id="clearHistoryBtn" style="font-size:0.6rem; padding:4px 10px;">清空历史</button>
+    </div>
+  </div>
+
+  <!-- 系统日志 -->
+  <div class="log-box" id="sysLog">☕ 智能咖啡机系统就绪</div>
+</div>
+
+<script>
+(function() {
+  // DOM
+  const bleLed = document.getElementById('bleLed');
+  const connStatus = document.getElementById('connStatus');
+  const configToggleBtn = document.getElementById('configToggleBtn');
+  const configPanel = document.getElementById('configPanel');
+  const scanBtn = document.getElementById('scanBtn');
+  const connectBtn = document.getElementById('connectBtn');
+  const disconnectBtn = document.getElementById('disconnectBtn');
+  const simulateBtn = document.getElementById('simulateBtn');
+  const serviceUuidInput = document.getElementById('serviceUuid');
+  const notifyUuidInput = document.getElementById('notifyUuid');
+  const writeUuidInput = document.getElementById('writeUuid');
+  const sysLog = document.getElementById('sysLog');
+  const clockSpan = document.getElementById('liveClock');
+  const navBtns = document.querySelectorAll('.btn-nav');
+  const pages = document.querySelectorAll('.page');
+  const startBtn = document.getElementById('startBtn');
+  const stopBtn = document.getElementById('stopBtn');
+  const steamIcon = document.getElementById('steamIcon');
+  const totalBrewsSpan = document.getElementById('totalBrews');
+  const todayBrewsSpan = document.getElementById('todayBrews');
+  const historyTableBody = document.getElementById('historyTableBody');
+  const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+
+  let bluetoothDevice = null, gattServer = null, notifyChar = null, writeChar = null, isConnected = false;
+  let currentState = 0, waterTemp = 0, liquidLevel = 0, sugar = 0, beanQty = 0, waterQty = 0;
+  let selectedSugar = null, selectedBean = null, selectedTemp = null, selectedWater = null;
+  let prevState = 0; // 用于检测制作完成
+
+  // 历史数据
+  let historyRecords = []; // { time, temp, level, state }
+  let totalBrewCount = 0;
+  let todayBrewCount = 0;
+  const MAX_HISTORY = 50;
+
+  // 加载存储
+  function loadHistory() {
+    try {
+      const saved = localStorage.getItem('coffee_history');
+      if (saved) {
+        const data = JSON.parse(saved);
+        historyRecords = data.records || [];
+        totalBrewCount = data.total || 0;
+      }
+      updateTodayCount();
+      renderHistoryTable();
+      updateStatsDisplay();
+    } catch(e) {}
+  }
+  function saveHistory() {
+    localStorage.setItem('coffee_history', JSON.stringify({
+      records: historyRecords,
+      total: totalBrewCount
+    }));
+  }
+  function updateTodayCount() {
+    const today = new Date().toDateString();
+    const todayRecords = historyRecords.filter(r => {
+      return r.type === 'brew' && new Date(r.time).toDateString() === today;
+    });
+    todayBrewCount = todayRecords.length;
+    todayBrewsSpan.textContent = todayBrewCount;
+  }
+  function updateStatsDisplay() {
+    totalBrewsSpan.textContent = totalBrewCount;
+    todayBrewsSpan.textContent = todayBrewCount;
+  }
+
+  function addHistoryRecord(temp, level, state, type = 'data') {
+    const record = {
+      time: new Date().toISOString(),
+      temp: temp,
+      level: level,
+      state: state,
+      type: type
+    };
+    historyRecords.unshift(record);
+    if (historyRecords.length > MAX_HISTORY) historyRecords.pop();
+    saveHistory();
+    renderHistoryTable();
+  }
+
+  function addBrewRecord() {
+    totalBrewCount++;
+    const record = {
+      time: new Date().toISOString(),
+      temp: waterTemp,
+      level: liquidLevel,
+      state: currentState,
+      type: 'brew'
+    };
+    historyRecords.unshift(record);
+    if (historyRecords.length > MAX_HISTORY) historyRecords.pop();
+    saveHistory();
+    updateTodayCount();
+    updateStatsDisplay();
+    renderHistoryTable();
+  }
+
+  function renderHistoryTable() {
+    historyTableBody.innerHTML = '';
+    if (historyRecords.length === 0) {
+      historyTableBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:#8a7a6a;">暂无记录</td></tr>';
+      return;
+    }
+    const stateNames = {0:'待机',1:'倒料',2:'研磨',3:'加热',4:'加水'};
+    historyRecords.slice(0, 30).forEach(r => {
+      const tr = document.createElement('tr');
+      const time = new Date(r.time).toLocaleTimeString('zh-CN');
+      tr.innerHTML = `<td>${time}</td><td>${r.temp.toFixed(1)}</td><td>${r.level.toFixed(0)}</td><td>${stateNames[r.state] || r.state}</td>`;
+      if (r.type === 'brew') tr.style.background = '#4a382e';
+      historyTableBody.appendChild(tr);
+    });
+  }
+
+  function addSysLog(msg, type='system') {
+    const div = document.createElement('div');
+    div.className = 'log-entry ' + type;
+    div.textContent = `[${new Date().toLocaleTimeString()}] ${msg}`;
+    sysLog.appendChild(div); sysLog.scrollTop = sysLog.scrollHeight;
+    if(sysLog.children.length > 30) sysLog.removeChild(sysLog.children[0]);
+  }
+  function updateClock() { clockSpan.textContent = new Date().toLocaleTimeString('zh-CN',{hour12:false}); }
+  setInterval(updateClock,1000); updateClock();
+
+  function updateConnectionUI(connected) {
+    isConnected = connected;
+    bleLed.classList.toggle('active', connected);
+    connStatus.textContent = connected ? '已连接' : '未连接';
+    connectBtn.disabled = connected || !bluetoothDevice;
+    disconnectBtn.disabled = !connected;
+    scanBtn.disabled = connected;
+  }
+
+  async function sendCommand(cmd, desc) {
+    if (!isConnected || !writeChar) { addSysLog('⚠️ 未连接', 'tx'); return; }
+    try {
+      await writeChar.writeValue(new TextEncoder().encode(cmd));
+      addSysLog(`📤 ${cmd} (${desc})`, 'tx');
+      if (cmd === 'A') selectedSugar = '加糖';
+      if (cmd === 'B') selectedSugar = '不加糖';
+      if (cmd === 'C') selectedBean = '小杯';
+      if (cmd === 'D') selectedBean = '中杯';
+      if (cmd === 'E') selectedBean = '大杯';
+      if (cmd === 'F') selectedWater = '小水量';
+      if (cmd === 'G') selectedWater = '中水量';
+      if (cmd === 'H') selectedWater = '大水量';
+      if (cmd === 'X') selectedTemp = '45℃';
+      if (cmd === 'Y') selectedTemp = '55℃';
+      if (cmd === 'Z') selectedTemp = '65℃';
+      updateAllChoiceUI();
+    } catch(e) { addSysLog(`发送失败: ${e.message}`, 'tx'); }
+  }
+
+  function updateAllChoiceUI() {
+    document.querySelectorAll('.choice-btn').forEach(btn => {
+      const cmd = btn.dataset.cmd;
+      btn.classList.remove('selected');
+      if (cmd === 'A' && selectedSugar === '加糖') btn.classList.add('selected');
+      if (cmd === 'B' && selectedSugar === '不加糖') btn.classList.add('selected');
+      if (cmd === 'C' && selectedBean === '小杯') btn.classList.add('selected');
+      if (cmd === 'D' && selectedBean === '中杯') btn.classList.add('selected');
+      if (cmd === 'E' && selectedBean === '大杯') btn.classList.add('selected');
+      if (cmd === 'F' && selectedWater === '小水量') btn.classList.add('selected');
+      if (cmd === 'G' && selectedWater === '中水量') btn.classList.add('selected');
+      if (cmd === 'H' && selectedWater === '大水量') btn.classList.add('selected');
+      if (cmd === 'X' && selectedTemp === '45℃') btn.classList.add('selected');
+      if (cmd === 'Y' && selectedTemp === '55℃') btn.classList.add('selected');
+      if (cmd === 'Z' && selectedTemp === '65℃') btn.classList.add('selected');
+    });
+  }
+
+  function switchPage(pageName) {
+    pages.forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + pageName)?.classList.add('active');
+    navBtns.forEach(b => b.classList.remove('active'));
+    document.querySelector(`.btn-nav[data-page="${pageName}"]`)?.classList.add('active');
+  }
+  navBtns.forEach(btn => btn.addEventListener('click', () => switchPage(btn.dataset.page)));
+
+  function updateMonitorUI() {
+    document.getElementById('waterTemp').textContent = waterTemp || '--';
+    document.getElementById('liquidLevel').textContent = liquidLevel || '--';
+    document.getElementById('sugarStatus').textContent = sugar === 1 ? '是' : '否';
+    document.getElementById('beanAmount').textContent = beanQty || '--';
+    document.getElementById('waterAmount').textContent = waterQty || '--';
+    const stateMap = {0:'待机',1:'倒料',2:'研磨',3:'加热',4:'加水'};
+    document.getElementById('currentStateLabel').textContent = stateMap[currentState] || '--';
+    document.querySelectorAll('#progressSteps .step').forEach((step, idx) => {
+      step.classList.remove('active','done');
+      if (idx < currentState) step.classList.add('done');
+      if (idx === currentState) step.classList.add('active');
+    });
+    if (currentState === 3) steamIcon.classList.add('show');
+    else steamIcon.classList.remove('show');
+  }
+
+  function parseSensorData(raw) {
+    const match = raw.match(/#(\d)#([\d.]+)#([\d.]+)#(\d)#([\d.]+)#([\d.]+)#/);
+    if (!match) return;
+    prevState = currentState;
+    currentState = parseInt(match[1]);
+    waterTemp = parseFloat(match[2]);
+    liquidLevel = parseFloat(match[3]);
+    sugar = parseInt(match[4]);
+    beanQty = parseFloat(match[5]);
+    waterQty = parseFloat(match[6]);
+    updateMonitorUI();
+    addSysLog(`📥 状态:${currentState} 水温:${waterTemp} 液位:${liquidLevel} 糖:${sugar} 豆:${beanQty} 水:${waterQty}`, 'rx');
+    // 添加历史记录
+    addHistoryRecord(waterTemp, liquidLevel, currentState, 'data');
+    // 检测制作完成：状态从4变为0
+    if (prevState === 4 && currentState === 0) {
+      addBrewRecord();
+      addSysLog('☕ 制作完成，记录一杯', 'system');
+    }
+  }
+
+  function onNotification(event) {
+    const val = event.target.value;
+    if (!val) return;
+    parseSensorData(new TextDecoder('utf-8').decode(val).trim());
+  }
+
+  async function scan() {
+    if (!navigator.bluetooth) { alert('需要Web Bluetooth'); return; }
+    const svc = serviceUuidInput.value.trim(); if(!svc) return alert('输入UUID');
+    try {
+      const d = await navigator.bluetooth.requestDevice({ filters: [{ services: [svc] }], optionalServices: [svc] });
+      bluetoothDevice = d; connectBtn.disabled = false;
+      addSysLog(`已选择设备: ${d.name||d.id}`, 'system');
+    } catch(e) { if(!e.message.includes('cancelled')) addSysLog(`扫描错误: ${e.message}`); }
+  }
+  async function connect() {
+    if (!bluetoothDevice) return;
+    const svc = serviceUuidInput.value.trim(), ntf = notifyUuidInput.value.trim(), wrt = writeUuidInput.value.trim();
+    try {
+      gattServer = await bluetoothDevice.gatt.connect();
+      const service = await gattServer.getPrimaryService(svc);
+      notifyChar = await service.getCharacteristic(ntf);
+      await notifyChar.startNotifications();
+      notifyChar.addEventListener('characteristicvaluechanged', onNotification);
+      if (wrt) { try { writeChar = await service.getCharacteristic(wrt); } catch(e) {} }
+      updateConnectionUI(true);
+      bluetoothDevice.addEventListener('gattserverdisconnected', onDisconnect);
+      addSysLog('✅ 蓝牙已连接', 'system');
+    } catch(e) { addSysLog(`连接失败: ${e.message}`); updateConnectionUI(false); }
+  }
+  function onDisconnect() {
+    addSysLog('🔌 断开');
+    if (notifyChar) notifyChar.removeEventListener('characteristicvaluechanged', onNotification);
+    notifyChar = writeChar = null; updateConnectionUI(false);
+  }
+  function disconnect() { if (bluetoothDevice?.gatt.connected) bluetoothDevice.gatt.disconnect(); else onDisconnect(); }
+
+  configToggleBtn.addEventListener('click', ()=> configPanel.style.display = configPanel.style.display==='none'?'flex':'none');
+  scanBtn.addEventListener('click', scan);
+  connectBtn.addEventListener('click', connect);
+  disconnectBtn.addEventListener('click', disconnect);
+  startBtn.addEventListener('click', ()=> sendCommand('K', '开始制作'));
+  stopBtn.addEventListener('click', ()=> sendCommand('S', '停止复位'));
+
+  document.querySelectorAll('.choice-btn').forEach(btn => {
+    btn.addEventListener('click', ()=> sendCommand(btn.dataset.cmd, btn.textContent.trim()));
+  });
+
+  simulateBtn.addEventListener('click', ()=>{
+    const state = Math.floor(Math.random()*5);
+    const raw = `#${state}#${(40+Math.random()*30).toFixed(1)}#${(20+Math.random()*80).toFixed(0)}#${Math.random()<0.5?0:1}#${(5+Math.random()*20).toFixed(0)}#${(30+Math.random()*70).toFixed(0)}#`;
+    parseSensorData(raw);
+    addSysLog('🧪 模拟数据已注入', 'system');
+  });
+
+  clearHistoryBtn.addEventListener('click', ()=>{
+    if (confirm('确定清空所有历史记录吗？')) {
+      historyRecords = [];
+      totalBrewCount = 0;
+      todayBrewCount = 0;
+      saveHistory();
+      renderHistoryTable();
+      updateStatsDisplay();
+      addSysLog('🗑️ 历史记录已清空', 'system');
+    }
+  });
+
+  // 初始化
+  updateConnectionUI(false);
+  loadHistory();
+  updateMonitorUI();
+  updateAllChoiceUI();
+  addSysLog('☕ 智能咖啡机系统已启动');
+})();
+</script>
+</body>
+</html>
